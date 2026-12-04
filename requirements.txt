@@ -1,1 +1,6 @@
 pygame-ce==2.5.8
+# Opcjonalnie, tylko buildy Steam: pakiet `steamworks` (SteamworksPy) wraz
+# z natywnymi bibliotekami steam_api (.dll/.dylib/.so) dolaczanymi do builda.
+# Gra dziala w pelni bez niego - steam_bridge.py wykrywa jego brak i wylacza
+# integracje Steam. NIE dodawac do zwyklych (poza-Steam) buildow.
+# steamworks

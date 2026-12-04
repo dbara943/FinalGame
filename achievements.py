@@ -5,6 +5,12 @@ import pygame
 
 from i18n import t as _t
 
+# Most Steam (opcjonalny): bez SteamworksPy / bez Steam wszystko jest no-opem.
+try:
+    import steam_bridge
+except Exception:
+    steam_bridge = None
+
 # Definicje: (id, nazwa, opis, ikona_kategorii, warunek)
 # Warunek: funkcja(stats) -> bool, gdzie stats to dict ze statystykami gry
 ACHIEVEMENTS = [
@@ -124,8 +130,41 @@ class AchievementManager:
         self.unlocked = set()
         self.icons = {}
         self._load()
+        self._sync_steam()
         self._load_icons()
         self._pending_popup = []  # do wyswietlenia
+
+    # -- Steam: synchronizacja unia lokalne <-> Steam (best-effort, no-op bez Steam)
+    def _sync_steam(self):
+        try:
+            if steam_bridge is None or not steam_bridge.init():
+                return
+            ids = [aid for aid, *_ in ACHIEVEMENTS]
+            remote = steam_bridge.fetch_unlocked(ids)
+            # Czego brakuje lokalnie, a jest na Steam - dopisz (bez popupow).
+            new_from_steam = remote - self.unlocked
+            if new_from_steam:
+                self.unlocked |= new_from_steam
+                self._save()
+            # Czego brakuje na Steam, a jest lokalnie - wyslij na Steam.
+            for aid in self.unlocked - remote:
+                steam_bridge.unlock(aid)
+        except Exception:
+            pass
+
+    def _steam_unlock(self, aid):
+        try:
+            if steam_bridge is not None:
+                steam_bridge.unlock(aid)
+        except Exception:
+            pass
+
+    def _steam_callbacks(self):
+        try:
+            if steam_bridge is not None:
+                steam_bridge.run_callbacks()
+        except Exception:
+            pass
 
     def _load(self):
         self.stats = {}
@@ -171,6 +210,7 @@ class AchievementManager:
 
     def check(self, stats):
         """Sprawdza wszystkie achievementy, odblokowuje spelnione."""
+        self._steam_callbacks()  # game.py wola check() co 60 tickow
         stats = dict(stats)
         stats["achievements_unlocked"] = len(self.unlocked)
         for aid, name, desc, icon, cond in ACHIEVEMENTS:
@@ -178,6 +218,7 @@ class AchievementManager:
                 try:
                     if cond(stats):
                         self.unlocked.add(aid)
+                        self._steam_unlock(aid)
                         self._pending_popup.append((_t(f"ach.{aid}.name", name),
                                                     _t(f"ach.{aid}.desc", desc), icon))
                         self._save()

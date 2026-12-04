@@ -1,0 +1,13 @@
+# steam_appid.txt.example
+#
+# Skopiuj ten plik jako "steam_appid.txt" w katalogu gry i wpisz w nim
+# TYLKO numer App ID gry (jedna liczba, nic wiecej - prawdziwy
+# steam_appid.txt nie moze zawierac komentarzy).
+#
+# Po co: Steam API w trybie developerskim czyta App ID z steam_appid.txt,
+# dzieki czemu steam_bridge.py moze testowac osiagniecia Steam lokalnie,
+# zanim gra trafi na Steam.
+#
+# WAZNE: prawdziwy steam_appid.txt sluzy WYLACZNIE do testow
+# developerskich. NIE wolno go dolaczac do buildow release - buildy Steam
+# dostaja App ID od klienta Steam.
